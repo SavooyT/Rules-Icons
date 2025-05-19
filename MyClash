@@ -1,0 +1,125 @@
+mode: rule
+profile:
+  store-selected: true
+tcp-concurrent: true
+find-process-mode: strict
+dns:
+  enabled: true
+  nameserver:
+    - 223.5.5.5
+    - 223.6.6.6
+experimental:
+  quic-go-disable-gso: false
+  quic-go-disable-ecn: false
+
+proxies: # 自建节点
+  - {name: 🇸🇬（WAP）Singapore🔗, server: 185.151.146.53, port: 10214, type: ss, cipher: aes-128-gcm, password: Dz-v9tH*kjh6t-@!kkcH*@R2wJ112233, udp: true, dialer-proxy: 🇭🇰（KLM）Hong Kong G1}
+
+# 自动测速通用配置（引用模式，下面有类似写法，不再赘述）
+LOAD-BALANCE: &LB
+  type: load-balance
+  url: 'https://www.gstatic.com/generate_204'
+  interval: 300  # 单位为秒
+# 代理组
+proxy-groups:
+  - name: 🇸🇬（WAP）Singapore
+    type: select
+    proxies:
+      - 🇸🇬（WAP）Singapore🔗
+  - name: 🇭🇰（KLM）Hong Kong G2
+    <<: *LB
+    use:
+      - KLM_HK_2
+  - name: 🇭🇰（KLM）Hong Kong G1
+    <<: *LB
+    use:
+      - KLM_HK_1
+  - name: 🇸🇬（KLM）Singapore
+    <<: *LB
+    use: 
+      - KLM_SG
+  - name: 🇯🇵（KLM）Japan
+    <<: *LB
+    use:
+      - KLM_JP
+  - name: 🇺🇸（KLM）United States
+    <<: *LB
+    use:
+      - KLM_US
+  - name: 🇹🇼（KLM）Taiwan
+    <<: *LB
+    use:
+      - KLM_TW
+  - name: 🇬🇧（KLM）United Kingdom
+    <<: *LB
+    use:
+      - KLM_UK
+  - name: 🇩🇪（KLM）Germany
+    <<: *LB
+    use:
+      - KLM_DE   
+
+KLM: &KLM 
+  type: http
+  url: "https://kuromisubs.shop/gJz-R-IoDN2AmfygOHGjn?type=clash&protocol=ss2022&use=domestic&rule=default112233"
+  proxy: DIRECT 
+# 机场配置合集
+proxy-providers:
+  KLM_HK_1: 
+    <<: *KLM 
+    filter: 🇭🇰 Hong Kong 0[1-5]\b
+  KLM_HK_2: 
+    <<: *KLM   
+    filter: 🇭🇰 Hong Kong 0[6-9]|10\b
+  KLM_SG: 
+    <<: *KLM 
+    filter: 🇸🇬 Singapore
+  KLM_JP: 
+    <<: *KLM 
+    filter: 🇯🇵 Japan  
+  KLM_US: 
+    <<: *KLM 
+    filter: 🇺🇸 United States    
+  KLM_TW:
+    <<: *KLM 
+    filter: Taiwan | 🇹🇼   
+  KLM_UK: 
+    <<: *KLM 
+    filter: 🇬🇧 United Kingdom
+  KLM_DE: 
+    <<: *KLM 
+    filter: 🇩🇪 Germany   
+
+MyRules: &MRs
+  type: http
+  behavior: classical
+# 规则集, 秋风广告规则, 其他广告规则(Loyalsoldier)
+rule-providers:  
+  Gemini:
+    <<: *MRs
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/refs/heads/master/rule/Clash/Gemini/Gemini_No_Resolve.yaml"
+  OpenAI:
+    <<: *MRs
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/refs/heads/master/rule/Clash/OpenAI/OpenAI_No_Resolve.yaml"
+  BannedList:
+    <<: *MRs
+    url: "https://raw.githubusercontent.com/SavooyT/MyMatlabProjects/refs/heads/main/BannedList.yaml"
+  DirectRules:
+    <<: *MRs
+    url: "https://raw.githubusercontent.com/SavooyT/MyMatlabProjects/refs/heads/main/DirectRules.yaml"
+
+rules:
+  # 其他（临时）规则
+  - DOMAIN-SUFFIX,tw,🇹🇼（KLM）Taiwan
+  # 直连规则
+  - RULE-SET,DirectRules,DIRECT
+  - DOMAIN-SUFFIX,51job.com,DIRECT
+  - DOMAIN-SUFFIX,51jobcdn.com,DIRECT
+  - DOMAIN-SUFFIX,51jingying.com,DIRECT
+  # BannedList 走 WAP-SG 的链式代理
+  - RULE-SET,BannedList,🇸🇬（WAP）Singapore🔗
+  # OpenAI 和 Gemini 均强制走SG节点
+  - RULE-SET,OpenAI,🇸🇬（KLM）Singapore
+  - RULE-SET,Gemini,🇸🇬（KLM）Singapore
+  # 兜底规则
+  - MATCH,🇭🇰（KLM）Hong Kong G2
