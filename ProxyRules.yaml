@@ -10,6 +10,7 @@ payload:
   - DOMAIN-SUFFIX,navy.mil
   - DOMAIN-SUFFIX,sam.mil
   - DOMAIN-SUFFIX,nbcchicago.com
+  - DOMAIN-SUFFIX,amnesty.org.hk
 
 # OpenAI
   - DOMAIN-SUFFIX,openai.com
